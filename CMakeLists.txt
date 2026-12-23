@@ -42,7 +42,13 @@ if(BUILD_TESTING)
              COMMAND n_lorn route ${CMAKE_CURRENT_SOURCE_DIR}/examples/network.csv Delhi Mumbai --weight distance --load-kg 1200)
     add_test(NAME cli_optimize_example
              COMMAND n_lorn optimize ${CMAKE_CURRENT_SOURCE_DIR}/examples/network.csv ${CMAKE_CURRENT_SOURCE_DIR}/examples/shipments.csv --weight distance)
+    add_test(NAME cli_route_unreachable
+             COMMAND n_lorn route ${CMAKE_CURRENT_SOURCE_DIR}/examples/network.csv Delhi MissingNode)
+    add_test(NAME cli_invalid_weight
+             COMMAND n_lorn route ${CMAKE_CURRENT_SOURCE_DIR}/examples/network.csv Delhi Mumbai --weight energy)
+    set_tests_properties(cli_route_unreachable cli_invalid_weight PROPERTIES WILL_FAIL TRUE)
     set_tests_properties(routing_unit_tests cli_help cli_route_example cli_optimize_example
+                         cli_route_unreachable cli_invalid_weight
                          PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
 endif()
 

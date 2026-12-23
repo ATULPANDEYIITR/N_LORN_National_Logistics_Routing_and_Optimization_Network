@@ -180,6 +180,7 @@ std::optional<Route> Network::find_route(const std::string& origin,
                                          const std::string& destination,
                                          double load_kg,
                                          Metric metric) const {
+    static_cast<void>(metric_name(metric));
     if (!std::isfinite(load_kg) || load_kg < 0.0) {
         throw std::invalid_argument("load_kg must be a finite non-negative number");
     }
@@ -280,19 +281,28 @@ void Network::reserve_route(const Route& route, double load_kg) {
         throw std::invalid_argument("load_kg must be a finite non-negative number");
     }
 
+    std::unordered_map<std::size_t, double> demand_by_edge;
     for (const std::size_t edge_index : route.edge_indices) {
         if (edge_index >= edges_.size()) {
             throw std::out_of_range("route contains an invalid edge index");
         }
-        const Edge& edge = edges_[edge_index];
-        if (!edge.active || edge.remaining_capacity_kg + kEpsilon < load_kg) {
+        demand_by_edge[edge_index] += load_kg;
+        if (!std::isfinite(demand_by_edge[edge_index])) {
+            throw std::overflow_error("route reservation demand overflowed");
+        }
+    }
+
+    for (const auto& reservation : demand_by_edge) {
+        const Edge& edge = edges_[reservation.first];
+        if (!edge.active || edge.remaining_capacity_kg + kEpsilon < reservation.second) {
             throw std::runtime_error("route capacity changed before reservation");
         }
     }
 
-    for (const std::size_t edge_index : route.edge_indices) {
-        edges_[edge_index].remaining_capacity_kg =
-            std::max(0.0, edges_[edge_index].remaining_capacity_kg - load_kg);
+    for (const auto& reservation : demand_by_edge) {
+        Edge& edge = edges_[reservation.first];
+        edge.remaining_capacity_kg =
+            std::max(0.0, edge.remaining_capacity_kg - reservation.second);
     }
 }
 

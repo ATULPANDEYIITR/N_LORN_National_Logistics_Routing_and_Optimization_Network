@@ -95,6 +95,14 @@ void test_invalid_edges_and_loads() {
         negative_load_rejected = true;
     }
     require(negative_load_rejected, "negative loads must be rejected");
+
+    bool invalid_metric_rejected = false;
+    try {
+        static_cast<void>(network.find_route("A", "B", 1.0, static_cast<nlorn::Metric>(99)));
+    } catch (const std::invalid_argument&) {
+        invalid_metric_rejected = true;
+    }
+    require(invalid_metric_rejected, "unsupported route metrics must be rejected");
 }
 
 void test_reservation_is_atomic() {
@@ -114,6 +122,19 @@ void test_reservation_is_atomic() {
     require(rejected, "reservation exceeding one edge capacity must be rejected");
     require(nearly_equal(network.edges()[2].remaining_capacity_kg, 20.0),
             "failed reservation must not partially consume earlier edges");
+
+    nlorn::Network duplicate_network = make_network();
+    nlorn::Route repeated_edge;
+    repeated_edge.edge_indices = {0, 0};
+    rejected = false;
+    try {
+        duplicate_network.reserve_route(repeated_edge, 6.0);
+    } catch (const std::runtime_error&) {
+        rejected = true;
+    }
+    require(rejected, "repeated edge use must be counted before capacity reservation");
+    require(nearly_equal(duplicate_network.edges()[0].remaining_capacity_kg, 10.0),
+            "rejected repeated-edge reservation must leave capacity unchanged");
 }
 
 void test_invalid_csv_records() {

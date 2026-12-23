@@ -23,11 +23,11 @@
 - Initial repository assessment and baseline validation.
 - Backup branch created and implementation plan committed.
 - Added a routing library with validated network loading, Dijkstra routing for distance/time/cost, inactive-link filtering, and capacity-aware route feasibility.
-- Added all-or-nothing capacity reservations and deterministic priority-based shipment allocation.
-- Added CLI commands `route` and `optimize`, example CSV datasets, and 7 unit-test scenarios plus 3 CLI checks (4 CTest targets total).
+- Added all-or-nothing capacity reservations, including repeated-edge overbooking protection, and deterministic priority-based shipment allocation.
+- Added CLI commands `route` and `optimize`, example CSV datasets, and 7 unit-test scenarios plus 5 CLI checks (6 CTest targets total).
 - Added CMake install support, compiler warnings, cross-platform GitHub Actions CI, README, changelog, `.env.example`, and expanded `.gitignore`.
-- Local GCC 14 and Clang 17 Release builds passed; CTest passed 4/4 with each compiler.
-- GCC AddressSanitizer/UndefinedBehaviorSanitizer build passed 4/4 tests.
+- Local GCC 14 and Clang 17 Release builds passed; CTest passed 6/6 with each compiler.
+- GCC AddressSanitizer/UndefinedBehaviorSanitizer build passed 6/6 tests.
 - CMake install smoke test passed and the installed executable displayed help.
 - Staged-diff whitespace validation and a scan for common credential/private-key patterns passed before the implementation commit.
 
