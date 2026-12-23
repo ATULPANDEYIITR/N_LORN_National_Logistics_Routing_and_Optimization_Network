@@ -30,6 +30,7 @@
 - Expanded unit regression scenarios to cover malformed CSV widths, identifier validation, unsupported metrics, and route metric overflow.
 - Added CLI commands `route` and `optimize`, example CSV datasets, and 7 unit-test scenarios plus 5 CLI checks (6 CTest targets total).
 - Added CMake install support, compiler warnings, cross-platform GitHub Actions CI, README, changelog, `.env.example`, and expanded `.gitignore`.
+- Added CMake Release configure/build/test presets, CI timeouts, cancellation of superseded runs, and weekly Dependabot updates for GitHub Actions.
 - Local GCC 14 and Clang 17 Release builds passed; CTest passed 6/6 with each compiler.
 - GCC AddressSanitizer/UndefinedBehaviorSanitizer build passed 6/6 tests.
 - CMake install smoke test passed and the installed executable displayed help.

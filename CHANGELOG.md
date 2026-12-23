@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add a shared CMake Release configure/build/test preset for consistent local and CI commands.
+- Add workflow timeouts and cancel superseded CI runs on the same branch.
+- Enable weekly Dependabot updates for GitHub Actions dependencies.
 - Reject CSV records whose field count differs from their header, and validate required columns when the header is read.
 - Reject control characters in network and shipment identifiers.
 - Detect overflow while calculating route metrics and batch totals.

@@ -25,18 +25,12 @@ N-LORN is a planning and simulation tool. Its greedy batch allocator is determin
 From the repository root:
 
 ```bash
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
-cmake --build build --parallel
-ctest --test-dir build --output-on-failure
+cmake --preset release
+cmake --build --preset release --parallel
+ctest --preset release
 ```
 
-On a multi-configuration generator such as Visual Studio, build and test with the Release configuration:
-
-```powershell
-cmake -S . -B build -DBUILD_TESTING=ON
-cmake --build build --config Release --parallel
-ctest --test-dir build -C Release --output-on-failure
-```
+The `release` preset works with the platform's default CMake generator. It selects Release configuration for multi-configuration generators such as Visual Studio and enables the test suite. The same commands work in PowerShell.
 
 The executable is `build/n_lorn` on Linux/macOS and `build/Release/n_lorn.exe` with a typical Visual Studio generator.
 

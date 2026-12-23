@@ -14,7 +14,8 @@ Build a dependable C++17 command-line logistics routing and scenario optimizatio
 - [x] Allocate shipments deterministically by descending priority and reserve capacity for successful allocations.
 - [x] Handle malformed files, mismatched CSV record widths, control characters in identifiers, invalid numeric data, unknown nodes, unreachable destinations, and arithmetic overflow with clear errors.
 - [x] Include automated unit and CLI integration tests without third-party runtime dependencies.
-- [x] Add CI for configure, build, and test.
+- [x] Add CI for configure, build, and test, with timeouts and superseded-run cancellation.
+- [x] Standardize local and CI build commands with CMake presets and monitor GitHub Actions versions with Dependabot.
 - [x] Document architecture, input formats, commands, limitations, and troubleshooting.
 - [x] Keep examples runnable and repository hygiene/security checks in place.
 - [ ] Verify final GitHub Actions status and cross-platform CI results.
