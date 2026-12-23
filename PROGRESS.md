@@ -26,6 +26,7 @@
 - Added all-or-nothing capacity reservations, including repeated-edge overbooking protection, and deterministic priority-based shipment allocation.
 - Hardened CSV parsing to reject records with mismatched field counts, validate all required headers immediately, and reject control characters in node and shipment identifiers.
 - Added overflow checks for all route metrics and aggregate batch totals.
+- Hardened capacity reservations to validate route node/edge continuity, count repeated edge usage before applying reservations, and detect file I/O failures.
 - Expanded unit regression scenarios to cover malformed CSV widths, identifier validation, unsupported metrics, and route metric overflow.
 - Added CLI commands `route` and `optimize`, example CSV datasets, and 7 unit-test scenarios plus 5 CLI checks (6 CTest targets total).
 - Added CMake install support, compiler warnings, cross-platform GitHub Actions CI, README, changelog, `.env.example`, and expanded `.gitignore`.

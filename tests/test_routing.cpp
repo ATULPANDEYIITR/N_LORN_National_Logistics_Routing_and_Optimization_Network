@@ -121,7 +121,8 @@ void test_reservation_is_atomic() {
     network.reserve_route(*first, 6.0);
 
     nlorn::Route invalid_reservation;
-    invalid_reservation.edge_indices = {2, 1};
+    invalid_reservation.nodes = {"A", "B", "D"};
+    invalid_reservation.edge_indices = {0, 1};
     bool rejected = false;
     try {
         network.reserve_route(invalid_reservation, 5.0);
@@ -132,9 +133,12 @@ void test_reservation_is_atomic() {
     require(nearly_equal(network.edges()[2].remaining_capacity_kg, 20.0),
             "failed reservation must not partially consume earlier edges");
 
-    nlorn::Network duplicate_network = make_network();
+    nlorn::Network duplicate_network;
+    duplicate_network.add_edge({"A", "B", 1.0, 1.0, 1.0, 10.0, 0.0, true});
+    duplicate_network.add_edge({"B", "A", 1.0, 1.0, 1.0, 10.0, 0.0, true});
     nlorn::Route repeated_edge;
-    repeated_edge.edge_indices = {0, 0};
+    repeated_edge.nodes = {"A", "B", "A", "B"};
+    repeated_edge.edge_indices = {0, 1, 0};
     rejected = false;
     try {
         duplicate_network.reserve_route(repeated_edge, 6.0);
@@ -144,6 +148,20 @@ void test_reservation_is_atomic() {
     require(rejected, "repeated edge use must be counted before capacity reservation");
     require(nearly_equal(duplicate_network.edges()[0].remaining_capacity_kg, 10.0),
             "rejected repeated-edge reservation must leave capacity unchanged");
+
+    nlorn::Network malformed_network = make_network();
+    nlorn::Route malformed_route;
+    malformed_route.nodes = {"A", "D"};
+    malformed_route.edge_indices = {0};
+    bool malformed_rejected = false;
+    try {
+        malformed_network.reserve_route(malformed_route, 1.0);
+    } catch (const std::invalid_argument&) {
+        malformed_rejected = true;
+    }
+    require(malformed_rejected, "route edges must connect the supplied node sequence");
+    require(nearly_equal(malformed_network.edges()[0].remaining_capacity_kg, 10.0),
+            "malformed routes must not consume capacity");
 }
 
 void test_invalid_csv_records() {

@@ -318,10 +318,22 @@ void Network::reserve_route(const Route& route, double load_kg) {
         throw std::invalid_argument("load_kg must be a finite non-negative number");
     }
 
+    if (route.nodes.empty()) {
+        throw std::invalid_argument("route must contain at least one node");
+    }
+    if (route.edge_indices.size() != route.nodes.size() - 1) {
+        throw std::invalid_argument("route node and edge counts do not match");
+    }
+
     std::unordered_map<std::size_t, double> demand_by_edge;
-    for (const std::size_t edge_index : route.edge_indices) {
+    for (std::size_t index = 0; index < route.edge_indices.size(); ++index) {
+        const std::size_t edge_index = route.edge_indices[index];
         if (edge_index >= edges_.size()) {
             throw std::out_of_range("route contains an invalid edge index");
+        }
+        const Edge& edge = edges_[edge_index];
+        if (edge.from != route.nodes[index] || edge.to != route.nodes[index + 1]) {
+            throw std::invalid_argument("route edge does not connect its adjacent route nodes");
         }
         demand_by_edge[edge_index] += load_kg;
         if (!std::isfinite(demand_by_edge[edge_index])) {
@@ -410,6 +422,9 @@ Network load_network_csv(const std::string& path) {
         }
     }
 
+    if (input.bad()) {
+        throw std::runtime_error("I/O error while reading network CSV: " + path);
+    }
     if (!header_loaded) {
         throw std::runtime_error("network CSV is empty: " + path);
     }
@@ -481,6 +496,9 @@ std::vector<Shipment> load_shipments_csv(const std::string& path) {
         }
     }
 
+    if (input.bad()) {
+        throw std::runtime_error("I/O error while reading shipments CSV: " + path);
+    }
     if (!header_loaded) {
         throw std::runtime_error("shipments CSV is empty: " + path);
     }

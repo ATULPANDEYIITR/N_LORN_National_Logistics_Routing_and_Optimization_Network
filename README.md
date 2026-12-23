@@ -107,7 +107,7 @@ Example data is provided in `examples/network.csv` and `examples/shipments.csv`.
 
 `--weight distance`, `--weight time`, and `--weight cost` select the edge metric minimized by Dijkstra's algorithm. The other two metrics are still reported for the resulting route. Link capacity and active status are hard feasibility conditions; they are not included as soft penalties in the objective.
 
-For a single route, `--load-kg` defaults to `0`. For batch optimization, each shipment's `load_kg` is checked against each link's current remaining capacity. Successful reservations are applied before processing the next shipment.
+For a single route, `--load-kg` defaults to `0`. For batch optimization, each shipment's `load_kg` is checked against each link's current remaining capacity. Successful reservations are applied before processing the next shipment. The reservation API verifies that every edge connects the corresponding adjacent nodes, and capacity checks complete before any capacity is changed. Route metrics and batch totals are checked for numeric overflow.
 
 ## Architecture
 
