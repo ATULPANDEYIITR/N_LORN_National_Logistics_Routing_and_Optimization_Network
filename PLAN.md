@@ -13,6 +13,7 @@ Build a dependable C++17 command-line logistics routing and scenario optimizatio
 - [x] Respect disabled links and per-link residual capacity, and validate route integrity before reservations.
 - [x] Allocate shipments deterministically by descending priority and shipment-ID tie-break, validating batch input and applying capacity reservations atomically through a reusable library API.
 - [x] Handle malformed files, mismatched CSV record widths, control characters in identifiers, invalid numeric data, unknown nodes, unreachable destinations, arithmetic overflow, and small-value routing/capacity edge cases with clear errors.
+- [x] Export optional CSV allocation reports with assigned/unassigned rows, correctly escaped route values, and safe input-file handling.
 - [x] Include automated unit and CLI integration tests without third-party runtime dependencies.
 - [x] Add CI for configure, build, and test, with timeouts and superseded-run cancellation.
 - [x] Configure weekly Dependabot updates for GitHub Actions dependencies.
@@ -25,8 +26,8 @@ Build a dependable C++17 command-line logistics routing and scenario optimizatio
 
 1. **Foundation and scope**: complete. Plan recorded and original state preserved on a backup branch.
 2. **Routing core**: complete. Validated graph loading, deterministic shortest paths, and capacity reservation are implemented.
-3. **Command-line workflows**: complete. Single-route and multi-shipment commands and sample data are included.
-4. **Quality gates**: complete locally. Unit/CLI tests, compiler warnings, CTest, and GitHub Actions CI are configured.
+3. **Command-line workflows**: complete. Single-route and multi-shipment commands, sample data, and optional CSV reporting are included.
+4. **Quality gates**: implemented. Unit/CLI tests, compiler warnings, CTest, and GitHub Actions CI are configured; current cross-platform results remain to be verified.
 5. **Documentation and release readiness**: documentation is complete; remote CI and a fresh clone remain pending verification.
 
 ## Design decisions
@@ -37,4 +38,5 @@ Build a dependable C++17 command-line logistics routing and scenario optimizatio
 - Batch shipments are processed by descending priority, then shipment identifier for deterministic tie-breaking.
 - Route objective metrics are distance, travel time, or transport cost. Capacity is a hard constraint, not a weighted penalty.
 - The batch allocator is a deterministic greedy heuristic, not a globally optimal multi-commodity flow solver.
-- No hosted deployment is introduced because the project is a local command-line engine and no deployment target or credentials are configured.
+- Allocation reports are optional output artifacts and never replace either source CSV input.
+- No hosted deployment is introduced because this is a local CLI engine and no deployment target or credentials are configured.

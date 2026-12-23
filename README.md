@@ -8,6 +8,7 @@ N-LORN is a dependency-free C++17 command-line engine for route planning over a 
 - Hard constraints for inactive links and available link capacity.
 - Batch shipment allocation in descending priority order, with shipment ID as a deterministic tie-breaker.
 - Capacity reservation after each successful allocation so later shipments use residual capacity.
+- Optional CSV allocation reports with assigned and unassigned outcomes, routes, all route metrics, and the selected objective value.
 - CSV input validation, quoted-field parsing, duplicate detection, and actionable file/line error messages.
 - Unit and CLI integration tests through CTest.
 - CMake build with C++17 and compiler warnings enabled.
@@ -31,7 +32,7 @@ ctest --test-dir build --output-on-failure
 ```
 
 For a multi-configuration generator such as Visual Studio, use its Release configuration:
- 
+
 ```powershell
 cmake -S . -B build -DBUILD_TESTING=ON
 cmake --build build --config Release --parallel 2
@@ -66,6 +67,14 @@ Allocate a batch of shipments while reserving link capacity after each assignmen
 ```bash
 ./build/n_lorn optimize examples/network.csv examples/shipments.csv --weight distance
 ```
+
+Save the complete allocation to a CSV file:
+
+```bash
+./build/n_lorn optimize examples/network.csv examples/shipments.csv --weight distance --output reports/allocations.csv
+```
+
+The report includes one row per shipment, including shipments that could not be assigned. Columns include shipment identifiers, priority, origin and destination, load, assignment status, route, distance, travel time, transport cost, selected objective, and its numeric value. Text fields are escaped using CSV quoting rules. The report path must not refer to either input file, and the parent directory must already exist.
 
 The single-route command prints the selected objective's numeric value and unit along with all three route metrics. The batch command reports each assigned or unassigned shipment and the totals for assigned trips. An unassigned shipment is an expected optimization outcome when no currently feasible path remains; it does not make the command fail.
 
@@ -115,7 +124,7 @@ For a single route, `--load-kg` defaults to `0`. For batch optimization, each sh
 include/n_lorn/       Public routing and CSV interfaces
 src/csv.cpp           CSV trimming and quoted-record parser
 src/routing.cpp       Network validation, shortest path, batch allocation, reservations, CSV loading
-src/main.cpp          Command-line interface
+src/main.cpp          Command-line interface and CSV allocation report
 tests/                Unit and CLI integration tests
 examples/             Sample network and shipment data
 .github/workflows/    Continuous integration
@@ -146,6 +155,7 @@ N-LORN is a local command-line program; this repository does not include a hoste
 - **CMake version error:** install CMake 3.20 or newer and rerun configuration.
 - **Compiler error:** confirm that the selected compiler supports C++17.
 - **Cannot open CSV:** run the command from the repository root or pass an absolute file path.
+- **Cannot write report:** check that its parent directory exists and that it is not the same file as either input.
 - **Missing CSV column:** compare the header against the required column names above.
 - **No feasible route:** check node spelling, directed edge direction, `active` flags, and residual capacity. Add reverse edges where reverse travel is allowed.
 - **Shipment unassigned during optimization:** earlier higher-priority shipments may have reserved the available links. Check priorities and link capacities.

@@ -42,6 +42,14 @@ if(BUILD_TESTING)
              COMMAND n_lorn route ${CMAKE_CURRENT_SOURCE_DIR}/examples/network.csv Delhi Mumbai --weight distance --load-kg 1200)
     add_test(NAME cli_optimize_example
              COMMAND n_lorn optimize ${CMAKE_CURRENT_SOURCE_DIR}/examples/network.csv ${CMAKE_CURRENT_SOURCE_DIR}/examples/shipments.csv --weight distance)
+    add_test(NAME cli_optimize_report
+             COMMAND "${CMAKE_COMMAND}"
+                     "-DN_LORN_EXECUTABLE=$<TARGET_FILE:n_lorn>"
+                     "-DNETWORK_CSV=${CMAKE_CURRENT_SOURCE_DIR}/examples/network.csv"
+                     "-DSHIPMENTS_CSV=${CMAKE_CURRENT_SOURCE_DIR}/examples/shipments.csv"
+                     "-DREPORT_CSV=${CMAKE_CURRENT_BINARY_DIR}/test-allocation-report.csv"
+                     "-DTEST_DIRECTORY=${CMAKE_CURRENT_BINARY_DIR}"
+                     -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/verify_allocation_report.cmake")
     add_test(NAME cli_route_unreachable
              COMMAND n_lorn route ${CMAKE_CURRENT_SOURCE_DIR}/examples/network.csv Delhi MissingNode)
     add_test(NAME cli_invalid_weight
@@ -50,7 +58,7 @@ if(BUILD_TESTING)
     set_tests_properties(cli_route_example PROPERTIES
                          PASS_REGULAR_EXPRESSION "Objective \\(distance\\): 1470\\.00 km")
     set_tests_properties(routing_unit_tests cli_help cli_route_example cli_optimize_example
-                         cli_route_unreachable cli_invalid_weight
+                         cli_optimize_report cli_route_unreachable cli_invalid_weight
                          PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
 endif()
 

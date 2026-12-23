@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Add an optional batch-allocation CSV report with assignment status, route details, all metrics, and the selected objective value.
+- Escape report values according to CSV quoting rules and use locale-independent, round-trip-safe numeric formatting.
+- Prevent a report path from replacing either input file and report file-creation or write failures clearly.
+- Fix the batch summary denominator to use the returned allocation count after the shipment input vector is moved.
+- Add CLI integration coverage for assigned and unassigned rows, quoted route identifiers, and input-file overwrite protection.
 - Use platform-native CMake generators in CI so Unix Makefiles and Windows Visual Studio builds remain compatible.
 - Add workflow timeouts and cancel superseded CI runs on the same branch.
 - Pin `actions/checkout` to the verified immutable v7.0.1 commit, which uses the current Node.js 24 runtime.
