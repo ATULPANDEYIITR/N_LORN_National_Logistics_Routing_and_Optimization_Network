@@ -51,6 +51,33 @@ void test_metric_selection() {
     require(nearly_equal(cheapest->cost_inr, 6.0), "cost total should be INR 6");
 }
 
+void test_small_metric_precision_and_tiny_capacity() {
+    nlorn::Network precision_network;
+    precision_network.add_edge({"A", "B", 2.0e-10, 1.0, 1.0, 10.0, 0.0, true});
+    precision_network.add_edge({"A", "C", 1.0e-10, 1.0, 1.0, 10.0, 0.0, true});
+    precision_network.add_edge({"C", "B", 0.5e-10, 1.0, 1.0, 10.0, 0.0, true});
+
+    const auto precise_route = precision_network.find_route(
+        "A", "B", 1.0, nlorn::Metric::Distance);
+    require(precise_route.has_value() &&
+            precise_route->nodes == std::vector<std::string>({"A", "C", "B"}),
+            "routing must preserve improvements smaller than one nanounit");
+
+    nlorn::Network capacity_network;
+    capacity_network.add_edge({"X", "Y", 1.0, 1.0, 1.0, 1.0e-9, 0.0, true});
+    require(!capacity_network.find_route(
+                "X", "Y", 1.5e-9, nlorn::Metric::Distance).has_value(),
+            "routing must not accept a load above a very small link capacity");
+
+    const auto exact_fit = capacity_network.find_route(
+        "X", "Y", 1.0e-9, nlorn::Metric::Distance);
+    require(exact_fit.has_value(), "routing should accept a load equal to exact residual capacity");
+    capacity_network.reserve_route(*exact_fit, 1.0e-9);
+    require(!capacity_network.find_route(
+                "X", "Y", 1.0e-12, nlorn::Metric::Distance).has_value(),
+            "exact reservation should leave no positive residual capacity");
+}
+
 void test_capacity_and_reservation() {
     nlorn::Network network = make_network();
     const auto first = network.find_route("A", "D", 6.0, nlorn::Metric::Distance);
@@ -298,6 +325,7 @@ void test_csv_inputs() {
 int main() {
     try {
         test_metric_selection();
+        test_small_metric_precision_and_tiny_capacity();
         test_capacity_and_reservation();
         test_unreachable_and_zero_length_route();
         test_invalid_edges_and_loads();

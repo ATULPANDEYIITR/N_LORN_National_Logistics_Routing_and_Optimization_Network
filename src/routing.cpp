@@ -17,8 +17,6 @@
 namespace nlorn {
 namespace {
 
-constexpr double kEpsilon = 1e-9;
-
 std::string edge_key(const std::string& from, const std::string& to) {
     return from + '\0' + to;
 }
@@ -243,7 +241,7 @@ std::optional<Route> Network::find_route(const std::string& origin,
         frontier.pop();
 
         const auto known = best.find(current.second);
-        if (known == best.end() || current.first > known->second + kEpsilon) {
+        if (known == best.end() || current.first > known->second) {
             continue;
         }
         if (current.second == destination) {
@@ -257,7 +255,7 @@ std::optional<Route> Network::find_route(const std::string& origin,
 
         for (const std::size_t edge_index : adjacent->second) {
             const Edge& edge = edges_[edge_index];
-            if (!edge.active || edge.remaining_capacity_kg + kEpsilon < load_kg) {
+            if (!edge.active || edge.remaining_capacity_kg < load_kg) {
                 continue;
             }
 
@@ -279,7 +277,7 @@ std::optional<Route> Network::find_route(const std::string& origin,
                 continue;
             }
             const auto existing = best.find(edge.to);
-            if (existing == best.end() || candidate + kEpsilon < existing->second) {
+            if (existing == best.end() || candidate < existing->second) {
                 best[edge.to] = candidate;
                 previous_edge[edge.to] = edge_index;
                 frontier.emplace(candidate, edge.to);
@@ -343,7 +341,7 @@ void Network::reserve_route(const Route& route, double load_kg) {
 
     for (const auto& reservation : demand_by_edge) {
         const Edge& edge = edges_[reservation.first];
-        if (!edge.active || edge.remaining_capacity_kg + kEpsilon < reservation.second) {
+        if (!edge.active || edge.remaining_capacity_kg < reservation.second) {
             throw std::runtime_error("route capacity changed before reservation");
         }
     }
