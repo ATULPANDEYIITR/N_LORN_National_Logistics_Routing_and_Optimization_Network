@@ -29,18 +29,17 @@
 - Hardened capacity reservations to validate route node/edge continuity, count repeated edge usage before applying reservations, and detect file I/O failures.
 - Expanded unit regression scenarios to cover malformed CSV widths, identifier validation, unsupported metrics, and route metric overflow.
 - Moved priority sorting and capacity-aware batch allocation into a reusable library API; the CLI now delegates shipment allocation to the core routing layer.
-- Added direct batch-allocation tests for priority ordering, deterministic ID tie-breaking, residual capacity, and invalid loads.
+- Added direct batch-allocation tests for priority ordering, deterministic ID tie-breaking, residual capacity, invalid loads, and all-or-nothing capacity updates when an allocation fails.
 - Added CLI commands `route` and `optimize`, example CSV datasets, and 9 unit-test scenarios plus 5 CLI checks (6 CTest targets total).
 - Added CMake install support, compiler warnings, cross-platform GitHub Actions CI, README, changelog, `.env.example`, and expanded `.gitignore`.
 - Added CI timeouts, cancellation of superseded runs, and weekly Dependabot updates for GitHub Actions. CI uses each platform's native CMake generator to avoid locking Windows to a Unix-only generator or vice versa.
-- Local GCC 14 and Clang 17 Release builds passed; CTest passed 6/6 with each compiler.
-- GCC AddressSanitizer/UndefinedBehaviorSanitizer build passed 6/6 tests.
+- The initial core implementation passed GCC 14 and Clang 17 Release builds with 6/6 CTest targets each, plus 6/6 under AddressSanitizer/UndefinedBehaviorSanitizer. These results predate the latest batch-allocator refactor; its expanded suite is awaiting the current GitHub Actions run.
 - CMake install smoke test passed and the installed executable displayed help.
 - Staged-diff whitespace validation and a scan for common credential/private-key patterns passed before the implementation commit.
 
 ## Pending work and limitations
 
-- The latest observed GitHub Actions matrix passed Ubuntu and Windows; macOS remained queued at the latest check. Verify the newest run after this hardening commit.
+- The allocator-refactor CI run failed before compilation because the newly added CMake preset lacked a generator. The preset was removed and platform-native CMake commands restored. The latest run for commit 0ad929a is queued/in progress; verify all three matrix jobs before treating the current implementation as green.
 - Fresh clone verification is blocked by local outbound DNS/network access to `github.com`; the repository API was used to inspect and publish source instead.
 - The `backup-before-agent` tag and a release tag could not be created because the available GitHub connection does not expose tag-object/ref creation. The backup branch does preserve the original commit.
 - No hosted deployment was attempted because N-LORN is a local CLI tool and no deployment target was supplied or needed.

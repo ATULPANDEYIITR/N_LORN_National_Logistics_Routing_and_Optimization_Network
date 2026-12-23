@@ -391,16 +391,19 @@ std::vector<ShipmentAllocation> allocate_shipments(
                   return left.id < right.id;
               });
 
+    Network working_network = network;
     std::vector<ShipmentAllocation> allocations;
     allocations.reserve(shipments.size());
     for (Shipment& shipment : shipments) {
-        std::optional<Route> route = network.find_route(
+        std::optional<Route> route = working_network.find_route(
             shipment.origin, shipment.destination, shipment.load_kg, metric);
         if (route.has_value()) {
-            network.reserve_route(*route, shipment.load_kg);
+            working_network.reserve_route(*route, shipment.load_kg);
         }
         allocations.push_back({std::move(shipment), std::move(route)});
     }
+
+    network = std::move(working_network);
     return allocations;
 }
 

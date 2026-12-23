@@ -245,6 +245,25 @@ void test_batch_allocation() {
         invalid_load_rejected = true;
     }
     require(invalid_load_rejected, "batch allocation must reject zero shipment loads");
+
+    nlorn::Network atomic_network;
+    const double huge_time = std::numeric_limits<double>::max();
+    atomic_network.add_edge({"A", "B", 1.0, huge_time, 1.0, 10.0, 0.0, true});
+    atomic_network.add_edge({"B", "C", 1.0, huge_time, 1.0, 10.0, 0.0, true});
+    std::vector<nlorn::Shipment> overflow_shipments = {
+        {"FIRST", "A", "B", 1.0, 2},
+        {"OVERFLOW", "A", "C", 1.0, 1}
+    };
+    bool batch_failure_rejected = false;
+    try {
+        static_cast<void>(nlorn::allocate_shipments(
+            atomic_network, overflow_shipments, nlorn::Metric::Distance));
+    } catch (const std::overflow_error&) {
+        batch_failure_rejected = true;
+    }
+    require(batch_failure_rejected, "batch allocation must report route-metric overflow");
+    require(nearly_equal(atomic_network.edges()[0].remaining_capacity_kg, 10.0),
+            "failed batch allocation must not leave partial capacity reservations");
 }
 
 void test_route_metric_overflow() {

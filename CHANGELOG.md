@@ -10,6 +10,7 @@
 - Detect overflow while calculating route metrics and batch totals.
 - Verify route node/edge continuity before reserving capacity, and report CSV read I/O failures.
 - Move priority sorting and capacity-aware shipment allocation into a reusable, validated routing-library API.
+- Apply batch residual-capacity changes only after the complete allocation succeeds, preventing partial state changes on failure.
 - Expand regression coverage for malformed CSV, unsupported metrics, invalid identifiers, numeric overflow, malformed route reservations, repeated-edge overbooking, and batch-allocation ordering.
 
 ## 1.0.0 - 2026-12-23
