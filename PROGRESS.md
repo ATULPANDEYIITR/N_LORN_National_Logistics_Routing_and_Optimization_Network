@@ -32,7 +32,7 @@
 - Added direct batch-allocation tests for priority ordering, deterministic ID tie-breaking, residual capacity, and invalid loads.
 - Added CLI commands `route` and `optimize`, example CSV datasets, and 9 unit-test scenarios plus 5 CLI checks (6 CTest targets total).
 - Added CMake install support, compiler warnings, cross-platform GitHub Actions CI, README, changelog, `.env.example`, and expanded `.gitignore`.
-- Added CMake Release configure/build/test presets, CI timeouts, cancellation of superseded runs, and weekly Dependabot updates for GitHub Actions.
+- Added CI timeouts, cancellation of superseded runs, and weekly Dependabot updates for GitHub Actions. CI uses each platform's native CMake generator to avoid locking Windows to a Unix-only generator or vice versa.
 - Local GCC 14 and Clang 17 Release builds passed; CTest passed 6/6 with each compiler.
 - GCC AddressSanitizer/UndefinedBehaviorSanitizer build passed 6/6 tests.
 - CMake install smoke test passed and the installed executable displayed help.

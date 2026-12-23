@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Add a shared CMake Release configure/build/test preset for consistent local and CI commands.
+- Use platform-native CMake generators in CI so Unix Makefiles and Windows Visual Studio builds remain compatible.
 - Add workflow timeouts and cancel superseded CI runs on the same branch.
 - Enable weekly Dependabot updates for GitHub Actions dependencies.
 - Reject CSV records whose field count differs from their header, and validate required columns when the header is read.

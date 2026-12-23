@@ -29,10 +29,10 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Configure
-        run: cmake --preset release
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
 
       - name: Build
-        run: cmake --build --preset release --parallel 2
+        run: cmake --build build --config Release --parallel 2
 
       - name: Test
-        run: ctest --preset release
+        run: ctest --test-dir build -C Release --output-on-failure
