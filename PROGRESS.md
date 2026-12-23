@@ -16,7 +16,7 @@
 - Scope: directed logistics network, shortest-path routing, hard capacity constraints, batch shipment allocation, CSV input.
 - No external runtime dependencies or hosted deployment added.
 - Use GitHub Git-data APIs for atomic commits because the local environment cannot reach GitHub.
-- Retire the initialization-only `main.py` stub; C++ is the repository's declared and tested runtime.
+- Retire the initialization-only `main.py` and root `main.cpp` stubs; `src/main.cpp` is the single compiled CLI entry point.
 
 ## Work completed
 
