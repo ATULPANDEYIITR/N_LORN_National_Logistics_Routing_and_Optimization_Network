@@ -12,7 +12,7 @@ Build a dependable C++17 command-line logistics routing and scenario optimizatio
 - [x] Support distance, travel-time, and transport-cost route objectives.
 - [x] Respect disabled links and per-link residual capacity.
 - [x] Allocate shipments deterministically by descending priority and reserve capacity for successful allocations.
-- [x] Handle malformed files, invalid numeric data, unknown nodes, and unreachable destinations with clear errors.
+- [x] Handle malformed files, mismatched CSV record widths, control characters in identifiers, invalid numeric data, unknown nodes, unreachable destinations, and arithmetic overflow with clear errors.
 - [x] Include automated unit and CLI integration tests without third-party runtime dependencies.
 - [x] Add CI for configure, build, and test.
 - [x] Document architecture, input formats, commands, limitations, and troubleshooting.

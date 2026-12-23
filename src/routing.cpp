@@ -6,6 +6,7 @@
 #include <cctype>
 #include <cmath>
 #include <fstream>
+#include <initializer_list>
 #include <functional>
 #include <limits>
 #include <queue>
@@ -106,6 +107,43 @@ bool is_blank(const std::string& value) {
     return trim(value).empty();
 }
 
+void validate_identifier(const std::string& value, const std::string& field_name) {
+    if (value.empty()) {
+        throw std::invalid_argument(field_name + " must not be empty");
+    }
+    for (const char raw_character : value) {
+        const auto character = static_cast<unsigned char>(raw_character);
+        if (std::iscntrl(character) != 0) {
+            throw std::invalid_argument(field_name + " must not contain control characters");
+        }
+    }
+}
+
+void validate_record_field_count(const std::vector<std::string>& fields,
+                                 std::size_t expected_count) {
+    if (fields.size() != expected_count) {
+        throw std::invalid_argument(
+            "CSV record has " + std::to_string(fields.size()) +
+            " fields; header defines " + std::to_string(expected_count));
+    }
+}
+
+void validate_required_columns(
+    const std::unordered_map<std::string, std::size_t>& header_index,
+    const std::vector<std::string>& required_columns) {
+    for (const std::string& column : required_columns) {
+        static_cast<void>(required_column(header_index, column));
+    }
+}
+
+void add_route_metric(double& total, double value, const std::string& metric_name_value) {
+    const double updated = total + value;
+    if (!std::isfinite(updated)) {
+        throw std::overflow_error("route " + metric_name_value + " total overflowed");
+    }
+    total = updated;
+}
+
 }  // namespace
 
 Metric parse_metric(const std::string& value) {
@@ -146,9 +184,8 @@ double Route::objective_value(Metric metric) const {
 }
 
 void Network::add_edge(Edge edge) {
-    if (edge.from.empty() || edge.to.empty()) {
-        throw std::invalid_argument("edge endpoints must not be empty");
-    }
+    validate_identifier(edge.from, "edge origin");
+    validate_identifier(edge.to, "edge destination");
     if (edge.from == edge.to) {
         throw std::invalid_argument("self-loop edges are not supported: " + edge.from);
     }
@@ -265,9 +302,9 @@ std::optional<Route> Network::find_route(const std::string& origin,
         const std::size_t edge_index = previous->second;
         const Edge& edge = edges_[edge_index];
         route.edge_indices.push_back(edge_index);
-        route.distance_km += edge.distance_km;
-        route.travel_time_min += edge.travel_time_min;
-        route.cost_inr += edge.cost_inr;
+        add_route_metric(route.distance_km, edge.distance_km, "distance");
+        add_route_metric(route.travel_time_min, edge.travel_time_min, "travel-time");
+        add_route_metric(route.cost_inr, edge.cost_inr, "cost");
         node = edge.from;
         route.nodes.push_back(node);
     }
@@ -342,10 +379,15 @@ Network load_network_csv(const std::string& path) {
                     header = trim(header);
                 }
                 header_index = make_header_index(fields);
+                validate_required_columns(
+                    header_index,
+                    {"from", "to", "distance_km", "travel_time_min",
+                     "cost_inr", "capacity_kg", "active"});
                 header_loaded = true;
                 continue;
             }
 
+            validate_record_field_count(fields, header_index.size());
             const std::size_t from = required_column(header_index, "from");
             const std::size_t to = required_column(header_index, "to");
             const std::size_t distance = required_column(header_index, "distance_km");
@@ -406,10 +448,14 @@ std::vector<Shipment> load_shipments_csv(const std::string& path) {
                     header = trim(header);
                 }
                 header_index = make_header_index(fields);
+                validate_required_columns(
+                    header_index,
+                    {"shipment_id", "origin", "destination", "load_kg", "priority"});
                 header_loaded = true;
                 continue;
             }
 
+            validate_record_field_count(fields, header_index.size());
             const std::size_t id = required_column(header_index, "shipment_id");
             const std::size_t origin = required_column(header_index, "origin");
             const std::size_t destination = required_column(header_index, "destination");
@@ -423,9 +469,9 @@ std::vector<Shipment> load_shipments_csv(const std::string& path) {
             shipment.load_kg = parse_positive_number(field_at(fields, load, "load_kg"), "load_kg");
             shipment.priority = parse_priority(field_at(fields, priority, "priority"));
 
-            if (shipment.id.empty() || shipment.origin.empty() || shipment.destination.empty()) {
-                throw std::invalid_argument("shipment_id, origin, and destination must not be empty");
-            }
+            validate_identifier(shipment.id, "shipment_id");
+            validate_identifier(shipment.origin, "shipment origin");
+            validate_identifier(shipment.destination, "shipment destination");
             if (!shipment_ids.insert(shipment.id).second) {
                 throw std::invalid_argument("duplicate shipment_id: " + shipment.id);
             }

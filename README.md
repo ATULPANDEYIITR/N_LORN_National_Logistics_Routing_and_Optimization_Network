@@ -85,7 +85,7 @@ Required columns (header names are case-sensitive):
 | `capacity_kg` | Maximum reservable load on the link | Finite and greater than zero |
 | `active` | Whether the link can be used | `true`, `false`, `1`, or `0` |
 
-Each row represents one directed edge. To permit travel in both directions, include a separate row for the reverse direction. Duplicate directed edges are rejected. The CSV reader accepts quoted fields, commas inside quotes, and escaped quotes; records must fit on one physical line.
+Each row represents one directed edge. To permit travel in both directions, include a separate row for the reverse direction. Duplicate directed edges are rejected. Every data row must contain exactly as many fields as the header, even when the header includes extra application-specific columns. Identifiers cannot contain ASCII control characters. The CSV reader accepts quoted fields, commas inside quotes, and escaped quotes; records must fit on one physical line.
 
 ### Shipments CSV
 

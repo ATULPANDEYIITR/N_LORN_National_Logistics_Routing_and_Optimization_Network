@@ -24,6 +24,9 @@
 - Backup branch created and implementation plan committed.
 - Added a routing library with validated network loading, Dijkstra routing for distance/time/cost, inactive-link filtering, and capacity-aware route feasibility.
 - Added all-or-nothing capacity reservations, including repeated-edge overbooking protection, and deterministic priority-based shipment allocation.
+- Hardened CSV parsing to reject records with mismatched field counts, validate all required headers immediately, and reject control characters in node and shipment identifiers.
+- Added overflow checks for all route metrics and aggregate batch totals.
+- Expanded unit regression scenarios to cover malformed CSV widths, identifier validation, unsupported metrics, and route metric overflow.
 - Added CLI commands `route` and `optimize`, example CSV datasets, and 7 unit-test scenarios plus 5 CLI checks (6 CTest targets total).
 - Added CMake install support, compiler warnings, cross-platform GitHub Actions CI, README, changelog, `.env.example`, and expanded `.gitignore`.
 - Local GCC 14 and Clang 17 Release builds passed; CTest passed 6/6 with each compiler.
@@ -33,7 +36,7 @@
 
 ## Pending work and limitations
 
-- Verify the GitHub Actions run after the workflow commit, including Windows and macOS matrix jobs.
+- The latest observed GitHub Actions matrix passed Ubuntu and Windows; macOS remained queued at the latest check. Verify the newest run after this hardening commit.
 - Fresh clone verification is blocked by local outbound DNS/network access to `github.com`; the repository API was used to inspect and publish source instead.
 - The `backup-before-agent` tag and a release tag could not be created because the available GitHub connection does not expose tag-object/ref creation. The backup branch does preserve the original commit.
 - No hosted deployment was attempted because N-LORN is a local CLI tool and no deployment target was supplied or needed.

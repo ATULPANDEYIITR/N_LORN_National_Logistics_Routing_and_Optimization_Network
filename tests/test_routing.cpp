@@ -6,6 +6,7 @@
 #include <exception>
 #include <fstream>
 #include <iostream>
+#include <limits>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -103,6 +104,14 @@ void test_invalid_edges_and_loads() {
         invalid_metric_rejected = true;
     }
     require(invalid_metric_rejected, "unsupported route metrics must be rejected");
+
+    bool invalid_identifier_rejected = false;
+    try {
+        network.add_edge({"bad\nnode", "C", 1.0, 1.0, 1.0, 10.0, 0.0, true});
+    } catch (const std::invalid_argument&) {
+        invalid_identifier_rejected = true;
+    }
+    require(invalid_identifier_rejected, "control characters in node identifiers must be rejected");
 }
 
 void test_reservation_is_atomic() {
@@ -160,6 +169,35 @@ void test_invalid_csv_records() {
     }
     std::remove(path.c_str());
     require(invalid_number_rejected, "negative CSV distances must be rejected");
+
+    {
+        std::ofstream output(path);
+        output << "from,to,distance_km,travel_time_min,cost_inr,capacity_kg,active\n";
+        output << "A,B,1,10,10,100,true,unexpected\n";
+    }
+    bool extra_field_rejected = false;
+    try {
+        static_cast<void>(nlorn::load_network_csv(path));
+    } catch (const std::runtime_error&) {
+        extra_field_rejected = true;
+    }
+    std::remove(path.c_str());
+    require(extra_field_rejected, "CSV records with extra values must be rejected");
+}
+
+void test_route_metric_overflow() {
+    nlorn::Network network;
+    const double huge = std::numeric_limits<double>::max();
+    network.add_edge({"A", "B", 1.0, huge, 1.0, 10.0, 0.0, true});
+    network.add_edge({"B", "C", 1.0, huge, 1.0, 10.0, 0.0, true});
+
+    bool overflow_rejected = false;
+    try {
+        static_cast<void>(network.find_route("A", "C", 1.0, nlorn::Metric::Distance));
+    } catch (const std::overflow_error&) {
+        overflow_rejected = true;
+    }
+    require(overflow_rejected, "overflow in a non-objective route metric must be rejected");
 }
 
 void test_csv_inputs() {
@@ -184,6 +222,7 @@ int main() {
         test_invalid_edges_and_loads();
         test_reservation_is_atomic();
         test_invalid_csv_records();
+        test_route_metric_overflow();
         test_csv_inputs();
         std::cout << "All N-LORN unit tests passed.\n";
         return 0;

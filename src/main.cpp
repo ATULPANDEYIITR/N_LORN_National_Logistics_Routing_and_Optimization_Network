@@ -131,11 +131,19 @@ int run_optimize(int argc, char* argv[]) {
             continue;
         }
 
+        const double updated_distance = total_distance + route->distance_km;
+        const double updated_time = total_time + route->travel_time_min;
+        const double updated_cost = total_cost + route->cost_inr;
+        if (!std::isfinite(updated_distance) || !std::isfinite(updated_time) ||
+            !std::isfinite(updated_cost)) {
+            throw std::overflow_error("batch shipment totals overflowed");
+        }
+
         network.reserve_route(*route, shipment.load_kg);
         ++assigned;
-        total_distance += route->distance_km;
-        total_time += route->travel_time_min;
-        total_cost += route->cost_inr;
+        total_distance = updated_distance;
+        total_time = updated_time;
+        total_cost = updated_cost;
 
         std::cout << "[ASSIGNED] " << shipment.id << " | priority=" << shipment.priority
                   << " | load=" << shipment.load_kg << " kg | route=";
