@@ -32,7 +32,8 @@
 - Added direct batch-allocation tests for priority ordering, deterministic ID tie-breaking, residual capacity, invalid loads, and all-or-nothing capacity updates when an allocation fails.
 - Improved the route CLI to print the selected objective value and units; the route integration test now checks the expected distance objective output.
 - Removed the fixed absolute epsilon from Dijkstra and capacity checks. Added regression coverage for sub-nanounit route improvements and over-capacity loads on tiny links.
-- Added CLI commands `route` and `optimize`, example CSV datasets, and 9 unit-test scenarios plus 5 CLI checks (6 CTest targets total).
+- Hardened library edge cases by requiring zero-edge routes to reference a known node and validating objective metrics for empty batches; added duplicate-ID batch validation tests.
+- Added CLI commands `route` and `optimize`, example CSV datasets, and 10 unit-test scenarios plus 5 CLI checks (6 CTest targets total).
 - Added CMake install support, compiler warnings, cross-platform GitHub Actions CI, README, changelog, `.env.example`, and expanded `.gitignore`.
 - Added CI timeouts, cancellation of superseded runs, weekly Dependabot updates, and an immutable pin to the verified `actions/checkout` v7.0.1 commit. CI uses each platform's native CMake generator to avoid locking Windows to a Unix-only generator or vice versa.
 - The initial core implementation passed GCC 14 and Clang 17 Release builds with 6/6 CTest targets each, plus 6/6 under AddressSanitizer/UndefinedBehaviorSanitizer. These results predate the latest batch-allocator refactor; its expanded suite is awaiting the current GitHub Actions run.

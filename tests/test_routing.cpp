@@ -189,6 +189,16 @@ void test_reservation_is_atomic() {
     require(malformed_rejected, "route edges must connect the supplied node sequence");
     require(nearly_equal(malformed_network.edges()[0].remaining_capacity_kg, 10.0),
             "malformed routes must not consume capacity");
+
+    nlorn::Route unknown_local_route;
+    unknown_local_route.nodes = {"UNKNOWN"};
+    malformed_rejected = false;
+    try {
+        malformed_network.reserve_route(unknown_local_route, 1.0);
+    } catch (const std::invalid_argument&) {
+        malformed_rejected = true;
+    }
+    require(malformed_rejected, "a zero-edge route must start at a node in the network");
 }
 
 void test_invalid_csv_records() {
@@ -272,6 +282,28 @@ void test_batch_allocation() {
         invalid_load_rejected = true;
     }
     require(invalid_load_rejected, "batch allocation must reject zero shipment loads");
+
+    std::vector<nlorn::Shipment> duplicate_shipments = {
+        {"DUP", "X", "Y", 1.0, 2},
+        {"DUP", "X", "Y", 1.0, 1}
+    };
+    bool duplicate_rejected = false;
+    try {
+        static_cast<void>(nlorn::allocate_shipments(
+            tie_network, duplicate_shipments, nlorn::Metric::Distance));
+    } catch (const std::invalid_argument&) {
+        duplicate_rejected = true;
+    }
+    require(duplicate_rejected, "batch allocation must reject duplicate shipment IDs");
+
+    bool invalid_metric_rejected = false;
+    try {
+        static_cast<void>(nlorn::allocate_shipments(
+            tie_network, {}, static_cast<nlorn::Metric>(99)));
+    } catch (const std::invalid_argument&) {
+        invalid_metric_rejected = true;
+    }
+    require(invalid_metric_rejected, "batch allocation must reject unsupported metrics even when empty");
 
     nlorn::Network atomic_network;
     const double huge_time = std::numeric_limits<double>::max();

@@ -14,6 +14,7 @@
 - Apply batch residual-capacity changes only after the complete allocation succeeds, preventing partial state changes on failure.
 - Print the numeric value and unit of the selected single-route optimization objective, and assert the route output in CTest.
 - Remove the fixed absolute routing/capacity tolerance that could obscure small metric improvements or admit loads above very small link capacities.
+- Reject fabricated zero-edge routes whose origin is not in the network, and validate batch metrics even for empty input.
 - Expand regression coverage for malformed CSV, unsupported metrics, invalid identifiers, numeric overflow, malformed route reservations, repeated-edge overbooking, and batch-allocation ordering.
 
 ## 1.0.0 - 2026-12-23

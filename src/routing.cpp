@@ -319,6 +319,9 @@ void Network::reserve_route(const Route& route, double load_kg) {
     if (route.nodes.empty()) {
         throw std::invalid_argument("route must contain at least one node");
     }
+    if (!contains_node(route.nodes.front())) {
+        throw std::invalid_argument("route origin does not exist in the network");
+    }
     if (route.edge_indices.size() != route.nodes.size() - 1) {
         throw std::invalid_argument("route node and edge counts do not match");
     }
@@ -365,6 +368,7 @@ std::vector<ShipmentAllocation> allocate_shipments(
     Network& network,
     std::vector<Shipment> shipments,
     Metric metric) {
+    static_cast<void>(metric_name(metric));
     std::unordered_set<std::string> shipment_ids;
     for (const Shipment& shipment : shipments) {
         validate_identifier(shipment.id, "shipment_id");
