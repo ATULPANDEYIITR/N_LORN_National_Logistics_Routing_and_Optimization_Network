@@ -5,10 +5,10 @@
 - Repository read/write/admin access verified for the connected GitHub account.
 - Default branch: `main`; branch protection is not enabled.
 - Created `backup-before-agent` at the original `main` commit before making changes.
-- The GitHub connector exposes branch creation and Git data writes but no tag-object creation action; the requested `backup-before-agent` tag is therefore not available through this connection.
+- The GitHub connector exposes branch creation and Git data writes but no tag-object creation action; the requested `backup-before-agent` tag could not be created through this connection.
 - Repository baseline: two commits, five files, no docs folder, CI workflow, tests, issues, or pull requests.
 - Baseline CMake build and C++ starter execution passed locally; Python starter execution passed; no automated tests existed.
-- A fresh `git clone` could not be completed from the local execution environment because outbound DNS resolution for `github.com` is unavailable. Source was inspected through the connected GitHub repository API instead.
+- A fresh `git clone` could not be completed from the local execution environment because outbound DNS resolution for `github.com` is unavailable. Repository source was inspected through the connected GitHub repository API and locally reconstructed for builds/tests.
 
 ## Decisions
 
@@ -16,21 +16,28 @@
 - Scope: directed logistics network, shortest-path routing, hard capacity constraints, batch shipment allocation, CSV input.
 - No external runtime dependencies or hosted deployment added.
 - Use GitHub Git-data APIs for atomic commits because the local environment cannot reach GitHub.
+- Retire the initialization-only `main.py` stub; C++ is the repository's declared and tested runtime.
 
 ## Work completed
 
 - Initial repository assessment and baseline validation.
-- Backup branch created.
-- Implementation plan drafted.
+- Backup branch created and implementation plan committed.
+- Added a routing library with validated network loading, Dijkstra routing for distance/time/cost, inactive-link filtering, and capacity-aware route feasibility.
+- Added all-or-nothing capacity reservations and deterministic priority-based shipment allocation.
+- Added CLI commands `route` and `optimize`, example CSV datasets, and 7 unit-test scenarios plus 3 CLI checks (4 CTest targets total).
+- Added CMake install support, compiler warnings, cross-platform GitHub Actions CI, README, changelog, `.env.example`, and expanded `.gitignore`.
+- Local GCC 14 and Clang 17 Release builds passed; CTest passed 4/4 with each compiler.
+- GCC AddressSanitizer/UndefinedBehaviorSanitizer build passed 4/4 tests.
+- CMake install smoke test passed and the installed executable displayed help.
+- Staged-diff whitespace validation and a scan for common credential/private-key patterns passed before the implementation commit.
 
-## Pending work
+## Pending work and limitations
 
-- Implement routing core and CSV validation.
-- Add CLI route and batch optimization commands.
-- Add examples and automated tests.
-- Add CI and complete documentation.
-- Verify the committed tree and CI status; document unavailable fresh-clone/deployment operations.
+- Verify the GitHub Actions run after the workflow commit, including Windows and macOS matrix jobs.
+- Fresh clone verification is blocked by local outbound DNS/network access to `github.com`; the repository API was used to inspect and publish source instead.
+- The `backup-before-agent` tag and a release tag could not be created because the available GitHub connection does not expose tag-object/ref creation. The backup branch does preserve the original commit.
+- No hosted deployment was attempted because N-LORN is a local CLI tool and no deployment target was supplied or needed.
 
 ## Next steps
 
-Implement the C++17 routing library, CLI, sample CSV data, and standard-library-only tests. Update this file after each stable milestone.
+Verify the final GitHub tree, workflow run, and commit status. Reconcile any CI failure without weakening tests. Mark the project complete only after available remote checks are green; keep the clone/tag limitations visible if they remain blocked.
