@@ -4,6 +4,7 @@
 
 - Use platform-native CMake generators in CI so Unix Makefiles and Windows Visual Studio builds remain compatible.
 - Add workflow timeouts and cancel superseded CI runs on the same branch.
+- Pin `actions/checkout` to the verified immutable v7.0.1 commit, which uses the current Node.js 24 runtime.
 - Enable weekly Dependabot updates for GitHub Actions dependencies.
 - Reject CSV records whose field count differs from their header, and validate required columns when the header is read.
 - Reject control characters in network and shipment identifiers.

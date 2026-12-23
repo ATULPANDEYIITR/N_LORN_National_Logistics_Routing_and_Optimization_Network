@@ -32,7 +32,7 @@
 - Added direct batch-allocation tests for priority ordering, deterministic ID tie-breaking, residual capacity, invalid loads, and all-or-nothing capacity updates when an allocation fails.
 - Added CLI commands `route` and `optimize`, example CSV datasets, and 9 unit-test scenarios plus 5 CLI checks (6 CTest targets total).
 - Added CMake install support, compiler warnings, cross-platform GitHub Actions CI, README, changelog, `.env.example`, and expanded `.gitignore`.
-- Added CI timeouts, cancellation of superseded runs, and weekly Dependabot updates for GitHub Actions. CI uses each platform's native CMake generator to avoid locking Windows to a Unix-only generator or vice versa.
+- Added CI timeouts, cancellation of superseded runs, weekly Dependabot updates, and an immutable pin to the verified `actions/checkout` v7.0.1 commit. CI uses each platform's native CMake generator to avoid locking Windows to a Unix-only generator or vice versa.
 - The initial core implementation passed GCC 14 and Clang 17 Release builds with 6/6 CTest targets each, plus 6/6 under AddressSanitizer/UndefinedBehaviorSanitizer. These results predate the latest batch-allocator refactor; its expanded suite is awaiting the current GitHub Actions run.
 - CMake install smoke test passed and the installed executable displayed help.
 - Staged-diff whitespace validation and a scan for common credential/private-key patterns passed before the implementation commit.
