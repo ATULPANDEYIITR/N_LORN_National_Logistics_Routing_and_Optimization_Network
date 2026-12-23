@@ -8,9 +8,9 @@
 - Reject CSV records whose field count differs from their header, and validate required columns when the header is read.
 - Reject control characters in network and shipment identifiers.
 - Detect overflow while calculating route metrics and batch totals.
-- Verify the supplied route's node/edge sequence before reserving capacity, and report CSV read I/O failures.
-- Expand regression coverage to include malformed route reservations and repeated-edge overbooking. for malformed CSV, unsupported route metrics, invalid identifiers, and numeric overflow.
-
+- Verify route node/edge continuity before reserving capacity, and report CSV read I/O failures.
+- Move priority sorting and capacity-aware shipment allocation into a reusable, validated routing-library API.
+- Expand regression coverage for malformed CSV, unsupported metrics, invalid identifiers, numeric overflow, malformed route reservations, repeated-edge overbooking, and batch-allocation ordering.
 
 ## 1.0.0 - 2026-12-23
 

@@ -363,6 +363,47 @@ bool Network::contains_node(const std::string& node) const noexcept {
     return nodes_.find(node) != nodes_.end();
 }
 
+std::vector<ShipmentAllocation> allocate_shipments(
+    Network& network,
+    std::vector<Shipment> shipments,
+    Metric metric) {
+    std::unordered_set<std::string> shipment_ids;
+    for (const Shipment& shipment : shipments) {
+        validate_identifier(shipment.id, "shipment_id");
+        validate_identifier(shipment.origin, "shipment origin");
+        validate_identifier(shipment.destination, "shipment destination");
+        if (!std::isfinite(shipment.load_kg) || shipment.load_kg <= 0.0) {
+            throw std::invalid_argument("shipment load must be a finite positive number");
+        }
+        if (shipment.priority < 0) {
+            throw std::invalid_argument("shipment priority must be a non-negative integer");
+        }
+        if (!shipment_ids.insert(shipment.id).second) {
+            throw std::invalid_argument("duplicate shipment_id: " + shipment.id);
+        }
+    }
+
+    std::sort(shipments.begin(), shipments.end(),
+              [](const Shipment& left, const Shipment& right) {
+                  if (left.priority != right.priority) {
+                      return left.priority > right.priority;
+                  }
+                  return left.id < right.id;
+              });
+
+    std::vector<ShipmentAllocation> allocations;
+    allocations.reserve(shipments.size());
+    for (Shipment& shipment : shipments) {
+        std::optional<Route> route = network.find_route(
+            shipment.origin, shipment.destination, shipment.load_kg, metric);
+        if (route.has_value()) {
+            network.reserve_route(*route, shipment.load_kg);
+        }
+        allocations.push_back({std::move(shipment), std::move(route)});
+    }
+    return allocations;
+}
+
 Network load_network_csv(const std::string& path) {
     std::ifstream input(path);
     if (!input) {

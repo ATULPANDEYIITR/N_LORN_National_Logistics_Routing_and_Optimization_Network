@@ -108,7 +108,7 @@ For a single route, `--load-kg` defaults to `0`. For batch optimization, each sh
 ```text
 include/n_lorn/       Public routing and CSV interfaces
 src/csv.cpp           CSV trimming and quoted-record parser
-src/routing.cpp       Network validation, shortest path, reservations, CSV loading
+src/routing.cpp       Network validation, shortest path, batch allocation, reservations, CSV loading
 src/main.cpp          Command-line interface
 tests/                Unit and CLI integration tests
 examples/             Sample network and shipment data

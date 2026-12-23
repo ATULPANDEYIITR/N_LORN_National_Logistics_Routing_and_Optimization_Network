@@ -1,12 +1,12 @@
 #include "n_lorn/routing.hpp"
 
-#include <algorithm>
 #include <cmath>
 #include <iomanip>
 #include <iostream>
 #include <stdexcept>
 #include <string>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -105,13 +105,8 @@ int run_optimize(int argc, char* argv[]) {
     nlorn::Network network = nlorn::load_network_csv(argv[2]);
     std::vector<nlorn::Shipment> shipments = nlorn::load_shipments_csv(argv[3]);
 
-    std::stable_sort(shipments.begin(), shipments.end(),
-                     [](const nlorn::Shipment& left, const nlorn::Shipment& right) {
-                         if (left.priority != right.priority) {
-                             return left.priority > right.priority;
-                         }
-                         return left.id < right.id;
-                     });
+    const std::vector<nlorn::ShipmentAllocation> allocations =
+        nlorn::allocate_shipments(network, std::move(shipments), options.metric);
 
     std::size_t assigned = 0;
     double total_distance = 0.0;
@@ -122,24 +117,23 @@ int run_optimize(int argc, char* argv[]) {
     std::cout << "Shipment allocation (priority descending; objective: "
               << nlorn::metric_name(options.metric) << ")\n";
 
-    for (const nlorn::Shipment& shipment : shipments) {
-        const auto route = network.find_route(shipment.origin, shipment.destination,
-                                              shipment.load_kg, options.metric);
-        if (!route.has_value()) {
+    for (const nlorn::ShipmentAllocation& allocation : allocations) {
+        const nlorn::Shipment& shipment = allocation.shipment;
+        if (!allocation.route.has_value()) {
             std::cout << "[UNASSIGNED] " << shipment.id << " | priority=" << shipment.priority
                       << " | no feasible path with " << shipment.load_kg << " kg remaining capacity\n";
             continue;
         }
 
-        const double updated_distance = total_distance + route->distance_km;
-        const double updated_time = total_time + route->travel_time_min;
-        const double updated_cost = total_cost + route->cost_inr;
+        const nlorn::Route& route = *allocation.route;
+        const double updated_distance = total_distance + route.distance_km;
+        const double updated_time = total_time + route.travel_time_min;
+        const double updated_cost = total_cost + route.cost_inr;
         if (!std::isfinite(updated_distance) || !std::isfinite(updated_time) ||
             !std::isfinite(updated_cost)) {
             throw std::overflow_error("batch shipment totals overflowed");
         }
 
-        network.reserve_route(*route, shipment.load_kg);
         ++assigned;
         total_distance = updated_distance;
         total_time = updated_time;
@@ -147,17 +141,16 @@ int run_optimize(int argc, char* argv[]) {
 
         std::cout << "[ASSIGNED] " << shipment.id << " | priority=" << shipment.priority
                   << " | load=" << shipment.load_kg << " kg | route=";
-        for (std::size_t index = 0; index < route->nodes.size(); ++index) {
+        for (std::size_t index = 0; index < route.nodes.size(); ++index) {
             if (index != 0) {
                 std::cout << " -> ";
             }
-            std::cout << route->nodes[index];
+            std::cout << route.nodes[index];
         }
-        std::cout << " | distance=" << route->distance_km << " km"
-                  << " | time=" << route->travel_time_min << " min"
-                  << " | cost=INR " << route->cost_inr << '\n';
+        std::cout << " | distance=" << route.distance_km << " km"
+                  << " | time=" << route.travel_time_min << " min"
+                  << " | cost=INR " << route.cost_inr << '\n';
     }
-
     std::cout << "\nSummary: " << assigned << "/" << shipments.size() << " shipments assigned"
               << "\nTotal route distance: " << total_distance << " km"
               << "\nTotal travel time: " << total_time << " min"

@@ -28,7 +28,9 @@
 - Added overflow checks for all route metrics and aggregate batch totals.
 - Hardened capacity reservations to validate route node/edge continuity, count repeated edge usage before applying reservations, and detect file I/O failures.
 - Expanded unit regression scenarios to cover malformed CSV widths, identifier validation, unsupported metrics, and route metric overflow.
-- Added CLI commands `route` and `optimize`, example CSV datasets, and 7 unit-test scenarios plus 5 CLI checks (6 CTest targets total).
+- Moved priority sorting and capacity-aware batch allocation into a reusable library API; the CLI now delegates shipment allocation to the core routing layer.
+- Added direct batch-allocation tests for priority ordering, deterministic ID tie-breaking, residual capacity, and invalid loads.
+- Added CLI commands `route` and `optimize`, example CSV datasets, and 9 unit-test scenarios plus 5 CLI checks (6 CTest targets total).
 - Added CMake install support, compiler warnings, cross-platform GitHub Actions CI, README, changelog, `.env.example`, and expanded `.gitignore`.
 - Added CMake Release configure/build/test presets, CI timeouts, cancellation of superseded runs, and weekly Dependabot updates for GitHub Actions.
 - Local GCC 14 and Clang 17 Release builds passed; CTest passed 6/6 with each compiler.

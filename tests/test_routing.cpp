@@ -203,6 +203,50 @@ void test_invalid_csv_records() {
     require(extra_field_rejected, "CSV records with extra values must be rejected");
 }
 
+void test_batch_allocation() {
+    nlorn::Network network = nlorn::load_network_csv("examples/network.csv");
+    const std::vector<nlorn::Shipment> shipments =
+        nlorn::load_shipments_csv("examples/shipments.csv");
+    const std::vector<nlorn::ShipmentAllocation> allocations =
+        nlorn::allocate_shipments(network, shipments, nlorn::Metric::Distance);
+
+    require(allocations.size() == 4, "batch allocation should return one result per shipment");
+    require(allocations[0].shipment.id == "NLR-001" &&
+            allocations[1].shipment.id == "NLR-002" &&
+            allocations[2].shipment.id == "NLR-003" &&
+            allocations[3].shipment.id == "NLR-004",
+            "batch allocation should process priority in descending order");
+    require(allocations[0].route.has_value() &&
+            allocations[1].route.has_value() &&
+            allocations[2].route.has_value() &&
+            !allocations[3].route.has_value(),
+            "shared capacity should assign three sample shipments and leave the fourth unassigned");
+
+    nlorn::Network tie_network;
+    tie_network.add_edge({"X", "Y", 1.0, 1.0, 1.0, 10.0, 0.0, true});
+    std::vector<nlorn::Shipment> tied_shipments = {
+        {"Z-02", "X", "Y", 3.0, 4},
+        {"A-01", "X", "Y", 3.0, 4}
+    };
+    const auto tied_allocations = nlorn::allocate_shipments(
+        tie_network, tied_shipments, nlorn::Metric::Distance);
+    require(tied_allocations[0].shipment.id == "A-01" &&
+            tied_allocations[1].shipment.id == "Z-02",
+            "equal-priority shipments should use shipment ID as the deterministic tie-breaker");
+
+    std::vector<nlorn::Shipment> invalid_shipments = {
+        {"BAD-LOAD", "X", "Y", 0.0, 1}
+    };
+    bool invalid_load_rejected = false;
+    try {
+        static_cast<void>(nlorn::allocate_shipments(
+            tie_network, invalid_shipments, nlorn::Metric::Distance));
+    } catch (const std::invalid_argument&) {
+        invalid_load_rejected = true;
+    }
+    require(invalid_load_rejected, "batch allocation must reject zero shipment loads");
+}
+
 void test_route_metric_overflow() {
     nlorn::Network network;
     const double huge = std::numeric_limits<double>::max();
@@ -240,6 +284,7 @@ int main() {
         test_invalid_edges_and_loads();
         test_reservation_is_atomic();
         test_invalid_csv_records();
+        test_batch_allocation();
         test_route_metric_overflow();
         test_csv_inputs();
         std::cout << "All N-LORN unit tests passed.\n";

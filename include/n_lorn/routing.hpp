@@ -66,6 +66,16 @@ private:
     std::unordered_set<std::string> directed_edge_keys_;
 };
 
+struct ShipmentAllocation {
+    Shipment shipment;
+    std::optional<Route> route;
+};
+
+std::vector<ShipmentAllocation> allocate_shipments(
+    Network& network,
+    std::vector<Shipment> shipments,
+    Metric metric);
+
 Network load_network_csv(const std::string& path);
 std::vector<Shipment> load_shipments_csv(const std::string& path);
 
