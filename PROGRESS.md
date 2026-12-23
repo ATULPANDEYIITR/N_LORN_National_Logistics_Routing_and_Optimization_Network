@@ -30,6 +30,7 @@
 - Expanded unit regression scenarios to cover malformed CSV widths, identifier validation, unsupported metrics, and route metric overflow.
 - Moved priority sorting and capacity-aware batch allocation into a reusable library API; the CLI now delegates shipment allocation to the core routing layer.
 - Added direct batch-allocation tests for priority ordering, deterministic ID tie-breaking, residual capacity, invalid loads, and all-or-nothing capacity updates when an allocation fails.
+- Improved the route CLI to print the selected objective value and units; the route integration test now checks the expected distance objective output.
 - Added CLI commands `route` and `optimize`, example CSV datasets, and 9 unit-test scenarios plus 5 CLI checks (6 CTest targets total).
 - Added CMake install support, compiler warnings, cross-platform GitHub Actions CI, README, changelog, `.env.example`, and expanded `.gitignore`.
 - Added CI timeouts, cancellation of superseded runs, weekly Dependabot updates, and an immutable pin to the verified `actions/checkout` v7.0.1 commit. CI uses each platform's native CMake generator to avoid locking Windows to a Unix-only generator or vice versa.
@@ -39,7 +40,8 @@
 
 ## Pending work and limitations
 
-- The allocator-refactor CI run failed before compilation because the newly added CMake preset lacked a generator. The preset was removed and platform-native CMake commands restored. The latest run for commit 0ad929a is queued/in progress; verify all three matrix jobs before treating the current implementation as green.
+- The allocator-refactor commit passed the Ubuntu build and all 6 CTest targets. Windows and macOS jobs were cancelled when a newer push superseded that run. The latest main commit's three-platform workflow is pending; verify all matrix jobs after the latest CLI-output change.
+- An earlier CI attempt failed before compilation because a CMake preset lacked a generator; that preset was removed and platform-native CMake commands restored.
 - Fresh clone verification is blocked by local outbound DNS/network access to `github.com`; the repository API was used to inspect and publish source instead.
 - The `backup-before-agent` tag and a release tag could not be created because the available GitHub connection does not expose tag-object/ref creation. The backup branch does preserve the original commit.
 - No hosted deployment was attempted because N-LORN is a local CLI tool and no deployment target was supplied or needed.

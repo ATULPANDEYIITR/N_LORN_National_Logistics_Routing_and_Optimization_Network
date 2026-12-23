@@ -64,7 +64,7 @@ Options parse_options(int argc, char* argv[], int first_option, bool allow_load)
 }
 
 void print_route(const nlorn::Route& route, double load_kg,
-                 const std::string& metric) {
+                 nlorn::Metric metric) {
     std::cout << "Route: ";
     for (std::size_t index = 0; index < route.nodes.size(); ++index) {
         if (index != 0) {
@@ -76,7 +76,20 @@ void print_route(const nlorn::Route& route, double load_kg,
               << "\nTravel time: " << route.travel_time_min << " min"
               << "\nTransport cost: INR " << route.cost_inr
               << "\nLoad: " << load_kg << " kg"
-              << "\nObjective: " << metric << '\n';
+              << "\nObjective (" << nlorn::metric_name(metric) << "): "
+              << route.objective_value(metric);
+    switch (metric) {
+        case nlorn::Metric::Distance:
+            std::cout << " km";
+            break;
+        case nlorn::Metric::Time:
+            std::cout << " min";
+            break;
+        case nlorn::Metric::Cost:
+            std::cout << " INR";
+            break;
+    }
+    std::cout << '\n';
 }
 
 int run_route(int argc, char* argv[]) {
@@ -93,7 +106,7 @@ int run_route(int argc, char* argv[]) {
     }
 
     std::cout << std::fixed << std::setprecision(2);
-    print_route(*route, options.load_kg, nlorn::metric_name(options.metric));
+    print_route(*route, options.load_kg, options.metric);
     return 0;
 }
 

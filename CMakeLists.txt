@@ -47,6 +47,8 @@ if(BUILD_TESTING)
     add_test(NAME cli_invalid_weight
              COMMAND n_lorn route ${CMAKE_CURRENT_SOURCE_DIR}/examples/network.csv Delhi Mumbai --weight energy)
     set_tests_properties(cli_route_unreachable cli_invalid_weight PROPERTIES WILL_FAIL TRUE)
+    set_tests_properties(cli_route_example PROPERTIES
+                         PASS_REGULAR_EXPRESSION "Objective \\(distance\\): 1470\\.00 km")
     set_tests_properties(routing_unit_tests cli_help cli_route_example cli_optimize_example
                          cli_route_unreachable cli_invalid_weight
                          PROPERTIES WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})

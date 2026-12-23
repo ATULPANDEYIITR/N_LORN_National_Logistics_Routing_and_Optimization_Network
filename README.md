@@ -67,7 +67,7 @@ Allocate a batch of shipments while reserving link capacity after each assignmen
 ./build/n_lorn optimize examples/network.csv examples/shipments.csv --weight distance
 ```
 
-The batch command reports each assigned or unassigned shipment and the totals for assigned trips. An unassigned shipment is an expected optimization outcome when no currently feasible path remains; it does not make the command fail.
+The single-route command prints the selected objective's numeric value and unit along with all three route metrics. The batch command reports each assigned or unassigned shipment and the totals for assigned trips. An unassigned shipment is an expected optimization outcome when no currently feasible path remains; it does not make the command fail.
 
 ## Input data
 
