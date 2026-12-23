@@ -1,0 +1,5 @@
+shipment_id,origin,destination,load_kg,priority
+NLR-001,Delhi,Mumbai,3000,5
+NLR-002,Delhi,Mumbai,2800,4
+NLR-003,Delhi,Ahmedabad,1200,3
+NLR-004,Jaipur,Mumbai,900,2

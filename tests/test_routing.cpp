@@ -1,0 +1,173 @@
+#include "n_lorn/csv.hpp"
+#include "n_lorn/routing.hpp"
+
+#include <cmath>
+#include <cstdio>
+#include <exception>
+#include <fstream>
+#include <iostream>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+namespace {
+
+void require(bool condition, const std::string& message) {
+    if (!condition) {
+        throw std::runtime_error(message);
+    }
+}
+
+bool nearly_equal(double left, double right) {
+    return std::abs(left - right) < 1e-8;
+}
+
+nlorn::Network make_network() {
+    nlorn::Network network;
+    network.add_edge({"A", "B", 2.0, 30.0, 8.0, 10.0, 0.0, true});
+    network.add_edge({"B", "D", 2.0, 30.0, 8.0, 10.0, 0.0, true});
+    network.add_edge({"A", "C", 3.0, 10.0, 3.0, 20.0, 0.0, true});
+    network.add_edge({"C", "D", 3.0, 10.0, 3.0, 20.0, 0.0, true});
+    network.add_edge({"A", "E", 1.0, 1.0, 1.0, 100.0, 0.0, false});
+    network.add_edge({"E", "D", 1.0, 1.0, 1.0, 100.0, 0.0, true});
+    return network;
+}
+
+void test_metric_selection() {
+    const nlorn::Network network = make_network();
+    const auto shortest = network.find_route("A", "D", 1.0, nlorn::Metric::Distance);
+    const auto fastest = network.find_route("A", "D", 1.0, nlorn::Metric::Time);
+    const auto cheapest = network.find_route("A", "D", 1.0, nlorn::Metric::Cost);
+
+    require(shortest.has_value() && shortest->nodes == std::vector<std::string>({"A", "B", "D"}),
+            "distance objective should select A-B-D");
+    require(fastest.has_value() && fastest->nodes == std::vector<std::string>({"A", "C", "D"}),
+            "time objective should select A-C-D");
+    require(cheapest.has_value() && cheapest->nodes == std::vector<std::string>({"A", "C", "D"}),
+            "cost objective should select A-C-D");
+    require(nearly_equal(shortest->distance_km, 4.0), "distance total should be 4 km");
+    require(nearly_equal(fastest->travel_time_min, 20.0), "time total should be 20 min");
+    require(nearly_equal(cheapest->cost_inr, 6.0), "cost total should be INR 6");
+}
+
+void test_capacity_and_reservation() {
+    nlorn::Network network = make_network();
+    const auto first = network.find_route("A", "D", 6.0, nlorn::Metric::Distance);
+    require(first.has_value() && first->nodes == std::vector<std::string>({"A", "B", "D"}),
+            "first load should use the short path");
+    network.reserve_route(*first, 6.0);
+
+    const auto second = network.find_route("A", "D", 5.0, nlorn::Metric::Distance);
+    require(second.has_value() && second->nodes == std::vector<std::string>({"A", "C", "D"}),
+            "remaining capacity should force the alternate path");
+    require(nearly_equal(network.edges()[0].remaining_capacity_kg, 4.0),
+            "reservation should reduce the first edge capacity");
+}
+
+void test_unreachable_and_zero_length_route() {
+    const nlorn::Network network = make_network();
+    require(!network.find_route("A", "E", 1.0, nlorn::Metric::Distance).has_value(),
+            "inactive edges must not be used");
+    require(!network.find_route("A", "UNKNOWN", 1.0, nlorn::Metric::Distance).has_value(),
+            "unknown destination should be unreachable");
+    const auto local = network.find_route("A", "A", 0.0, nlorn::Metric::Distance);
+    require(local.has_value() && local->nodes == std::vector<std::string>({"A"}),
+            "same-node route should be an empty trip");
+    require(nearly_equal(local->distance_km, 0.0), "same-node route should have zero distance");
+}
+
+void test_invalid_edges_and_loads() {
+    nlorn::Network network;
+    network.add_edge({"A", "B", 1.0, 1.0, 1.0, 10.0, 0.0, true});
+
+    bool duplicate_rejected = false;
+    try {
+        network.add_edge({"A", "B", 2.0, 2.0, 2.0, 10.0, 0.0, true});
+    } catch (const std::invalid_argument&) {
+        duplicate_rejected = true;
+    }
+    require(duplicate_rejected, "duplicate directed edges must be rejected");
+
+    bool negative_load_rejected = false;
+    try {
+        static_cast<void>(network.find_route("A", "B", -1.0, nlorn::Metric::Distance));
+    } catch (const std::invalid_argument&) {
+        negative_load_rejected = true;
+    }
+    require(negative_load_rejected, "negative loads must be rejected");
+}
+
+void test_reservation_is_atomic() {
+    nlorn::Network network = make_network();
+    const auto first = network.find_route("A", "D", 6.0, nlorn::Metric::Distance);
+    require(first.has_value(), "first route should exist");
+    network.reserve_route(*first, 6.0);
+
+    nlorn::Route invalid_reservation;
+    invalid_reservation.edge_indices = {2, 1};
+    bool rejected = false;
+    try {
+        network.reserve_route(invalid_reservation, 5.0);
+    } catch (const std::runtime_error&) {
+        rejected = true;
+    }
+    require(rejected, "reservation exceeding one edge capacity must be rejected");
+    require(nearly_equal(network.edges()[2].remaining_capacity_kg, 20.0),
+            "failed reservation must not partially consume earlier edges");
+}
+
+void test_invalid_csv_records() {
+    bool unterminated_rejected = false;
+    try {
+        static_cast<void>(nlorn::parse_csv_record("first,\"unterminated"));
+    } catch (const std::invalid_argument&) {
+        unterminated_rejected = true;
+    }
+    require(unterminated_rejected, "unterminated CSV quotes must be rejected");
+
+    const std::string path = "invalid_network_test.csv";
+    {
+        std::ofstream output(path);
+        output << "from,to,distance_km,travel_time_min,cost_inr,capacity_kg,active\n";
+        output << "A,B,-1,10,10,100,true\n";
+    }
+    bool invalid_number_rejected = false;
+    try {
+        static_cast<void>(nlorn::load_network_csv(path));
+    } catch (const std::runtime_error&) {
+        invalid_number_rejected = true;
+    }
+    std::remove(path.c_str());
+    require(invalid_number_rejected, "negative CSV distances must be rejected");
+}
+
+void test_csv_inputs() {
+    const nlorn::Network network = nlorn::load_network_csv("examples/network.csv");
+    const std::vector<nlorn::Shipment> shipments = nlorn::load_shipments_csv("examples/shipments.csv");
+    require(network.edges().size() == 12, "example network should contain 12 edges");
+    require(shipments.size() == 4, "example file should contain four shipments");
+    require(shipments.front().id == "NLR-001", "shipment identifier should be parsed");
+
+    const std::vector<std::string> quoted = nlorn::parse_csv_record("alpha,\"Beta, East\",\"quote \"\"inside\"\"\"");
+    require(quoted.size() == 3 && quoted[1] == "Beta, East" && quoted[2] == "quote \"inside\"",
+            "quoted CSV values should preserve commas and escaped quotes");
+}
+
+}  // namespace
+
+int main() {
+    try {
+        test_metric_selection();
+        test_capacity_and_reservation();
+        test_unreachable_and_zero_length_route();
+        test_invalid_edges_and_loads();
+        test_reservation_is_atomic();
+        test_invalid_csv_records();
+        test_csv_inputs();
+        std::cout << "All N-LORN unit tests passed.\n";
+        return 0;
+    } catch (const std::exception& error) {
+        std::cerr << "Test failure: " << error.what() << '\n';
+        return 1;
+    }
+}

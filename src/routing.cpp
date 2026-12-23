@@ -1,0 +1,437 @@
+#include "n_lorn/routing.hpp"
+
+#include "n_lorn/csv.hpp"
+
+#include <algorithm>
+#include <cctype>
+#include <cmath>
+#include <fstream>
+#include <functional>
+#include <limits>
+#include <queue>
+#include <sstream>
+#include <stdexcept>
+#include <utility>
+
+namespace nlorn {
+namespace {
+
+constexpr double kEpsilon = 1e-9;
+
+std::string edge_key(const std::string& from, const std::string& to) {
+    return from + '\0' + to;
+}
+
+double parse_positive_number(const std::string& value,
+                             const std::string& field_name,
+                             bool allow_zero = false) {
+    std::size_t consumed = 0;
+    double parsed = 0.0;
+    try {
+        parsed = std::stod(value, &consumed);
+    } catch (const std::exception&) {
+        throw std::invalid_argument("invalid number for " + field_name + ": " + value);
+    }
+
+    if (consumed != value.size() || !std::isfinite(parsed) ||
+        (allow_zero ? parsed < 0.0 : parsed <= 0.0)) {
+        throw std::invalid_argument("invalid number for " + field_name + ": " + value);
+    }
+    return parsed;
+}
+
+int parse_priority(const std::string& value) {
+    std::size_t consumed = 0;
+    int parsed = 0;
+    try {
+        parsed = std::stoi(value, &consumed);
+    } catch (const std::exception&) {
+        throw std::invalid_argument("invalid shipment priority: " + value);
+    }
+    if (consumed != value.size() || parsed < 0) {
+        throw std::invalid_argument("shipment priority must be a non-negative integer: " + value);
+    }
+    return parsed;
+}
+
+bool parse_active(const std::string& value) {
+    std::string normalized = value;
+    std::transform(normalized.begin(), normalized.end(), normalized.begin(),
+                   [](unsigned char character) {
+                       return static_cast<char>(std::tolower(character));
+                   });
+    if (normalized == "true" || normalized == "1") {
+        return true;
+    }
+    if (normalized == "false" || normalized == "0") {
+        return false;
+    }
+    throw std::invalid_argument("active must be true, false, 1, or 0: " + value);
+}
+
+std::unordered_map<std::string, std::size_t> make_header_index(
+    const std::vector<std::string>& headers) {
+    std::unordered_map<std::string, std::size_t> result;
+    for (std::size_t index = 0; index < headers.size(); ++index) {
+        if (headers[index].empty()) {
+            throw std::invalid_argument("CSV header names must not be empty");
+        }
+        if (!result.emplace(headers[index], index).second) {
+            throw std::invalid_argument("duplicate CSV header: " + headers[index]);
+        }
+    }
+    return result;
+}
+
+std::size_t required_column(
+    const std::unordered_map<std::string, std::size_t>& header_index,
+    const std::string& name) {
+    const auto found = header_index.find(name);
+    if (found == header_index.end()) {
+        throw std::invalid_argument("missing required CSV column: " + name);
+    }
+    return found->second;
+}
+
+std::string field_at(const std::vector<std::string>& fields,
+                     std::size_t index,
+                     const std::string& name) {
+    if (index >= fields.size()) {
+        throw std::invalid_argument("missing CSV value for column: " + name);
+    }
+    return fields[index];
+}
+
+bool is_blank(const std::string& value) {
+    return trim(value).empty();
+}
+
+}  // namespace
+
+Metric parse_metric(const std::string& value) {
+    if (value == "distance") {
+        return Metric::Distance;
+    }
+    if (value == "time") {
+        return Metric::Time;
+    }
+    if (value == "cost") {
+        return Metric::Cost;
+    }
+    throw std::invalid_argument("weight must be one of: distance, time, cost");
+}
+
+std::string metric_name(Metric metric) {
+    switch (metric) {
+        case Metric::Distance:
+            return "distance";
+        case Metric::Time:
+            return "time";
+        case Metric::Cost:
+            return "cost";
+    }
+    throw std::invalid_argument("unsupported route metric");
+}
+
+double Route::objective_value(Metric metric) const {
+    switch (metric) {
+        case Metric::Distance:
+            return distance_km;
+        case Metric::Time:
+            return travel_time_min;
+        case Metric::Cost:
+            return cost_inr;
+    }
+    throw std::invalid_argument("unsupported route metric");
+}
+
+void Network::add_edge(Edge edge) {
+    if (edge.from.empty() || edge.to.empty()) {
+        throw std::invalid_argument("edge endpoints must not be empty");
+    }
+    if (edge.from == edge.to) {
+        throw std::invalid_argument("self-loop edges are not supported: " + edge.from);
+    }
+
+    const auto validate_positive = [](double value, const std::string& name) {
+        if (!std::isfinite(value) || value <= 0.0) {
+            throw std::invalid_argument(name + " must be a finite positive number");
+        }
+    };
+    validate_positive(edge.distance_km, "distance_km");
+    validate_positive(edge.travel_time_min, "travel_time_min");
+    validate_positive(edge.cost_inr, "cost_inr");
+    validate_positive(edge.capacity_kg, "capacity_kg");
+
+    const std::string key = edge_key(edge.from, edge.to);
+    if (!directed_edge_keys_.insert(key).second) {
+        throw std::invalid_argument("duplicate directed edge: " + edge.from + " -> " + edge.to);
+    }
+
+    edge.remaining_capacity_kg = edge.capacity_kg;
+    const std::size_t edge_index = edges_.size();
+    nodes_.insert(edge.from);
+    nodes_.insert(edge.to);
+    adjacency_[edge.from].push_back(edge_index);
+    edges_.push_back(std::move(edge));
+}
+
+std::optional<Route> Network::find_route(const std::string& origin,
+                                         const std::string& destination,
+                                         double load_kg,
+                                         Metric metric) const {
+    if (!std::isfinite(load_kg) || load_kg < 0.0) {
+        throw std::invalid_argument("load_kg must be a finite non-negative number");
+    }
+    if (!contains_node(origin) || !contains_node(destination)) {
+        return std::nullopt;
+    }
+    if (origin == destination) {
+        Route route;
+        route.nodes.push_back(origin);
+        return route;
+    }
+
+    using QueueEntry = std::pair<double, std::string>;
+    std::priority_queue<QueueEntry, std::vector<QueueEntry>, std::greater<QueueEntry>> frontier;
+    std::unordered_map<std::string, double> best;
+    std::unordered_map<std::string, std::size_t> previous_edge;
+
+    best.emplace(origin, 0.0);
+    frontier.emplace(0.0, origin);
+
+    while (!frontier.empty()) {
+        const auto current = frontier.top();
+        frontier.pop();
+
+        const auto known = best.find(current.second);
+        if (known == best.end() || current.first > known->second + kEpsilon) {
+            continue;
+        }
+        if (current.second == destination) {
+            break;
+        }
+
+        const auto adjacent = adjacency_.find(current.second);
+        if (adjacent == adjacency_.end()) {
+            continue;
+        }
+
+        for (const std::size_t edge_index : adjacent->second) {
+            const Edge& edge = edges_[edge_index];
+            if (!edge.active || edge.remaining_capacity_kg + kEpsilon < load_kg) {
+                continue;
+            }
+
+            double weight = 0.0;
+            switch (metric) {
+                case Metric::Distance:
+                    weight = edge.distance_km;
+                    break;
+                case Metric::Time:
+                    weight = edge.travel_time_min;
+                    break;
+                case Metric::Cost:
+                    weight = edge.cost_inr;
+                    break;
+            }
+
+            const double candidate = current.first + weight;
+            if (!std::isfinite(candidate)) {
+                continue;
+            }
+            const auto existing = best.find(edge.to);
+            if (existing == best.end() || candidate + kEpsilon < existing->second) {
+                best[edge.to] = candidate;
+                previous_edge[edge.to] = edge_index;
+                frontier.emplace(candidate, edge.to);
+            }
+        }
+    }
+
+    if (best.find(destination) == best.end()) {
+        return std::nullopt;
+    }
+
+    Route route;
+    std::string node = destination;
+    route.nodes.push_back(node);
+    while (node != origin) {
+        const auto previous = previous_edge.find(node);
+        if (previous == previous_edge.end()) {
+            throw std::logic_error("route reconstruction failed");
+        }
+        const std::size_t edge_index = previous->second;
+        const Edge& edge = edges_[edge_index];
+        route.edge_indices.push_back(edge_index);
+        route.distance_km += edge.distance_km;
+        route.travel_time_min += edge.travel_time_min;
+        route.cost_inr += edge.cost_inr;
+        node = edge.from;
+        route.nodes.push_back(node);
+    }
+    std::reverse(route.nodes.begin(), route.nodes.end());
+    std::reverse(route.edge_indices.begin(), route.edge_indices.end());
+    return route;
+}
+
+void Network::reserve_route(const Route& route, double load_kg) {
+    if (!std::isfinite(load_kg) || load_kg < 0.0) {
+        throw std::invalid_argument("load_kg must be a finite non-negative number");
+    }
+
+    for (const std::size_t edge_index : route.edge_indices) {
+        if (edge_index >= edges_.size()) {
+            throw std::out_of_range("route contains an invalid edge index");
+        }
+        const Edge& edge = edges_[edge_index];
+        if (!edge.active || edge.remaining_capacity_kg + kEpsilon < load_kg) {
+            throw std::runtime_error("route capacity changed before reservation");
+        }
+    }
+
+    for (const std::size_t edge_index : route.edge_indices) {
+        edges_[edge_index].remaining_capacity_kg =
+            std::max(0.0, edges_[edge_index].remaining_capacity_kg - load_kg);
+    }
+}
+
+const std::vector<Edge>& Network::edges() const noexcept {
+    return edges_;
+}
+
+bool Network::contains_node(const std::string& node) const noexcept {
+    return nodes_.find(node) != nodes_.end();
+}
+
+Network load_network_csv(const std::string& path) {
+    std::ifstream input(path);
+    if (!input) {
+        throw std::runtime_error("cannot open network CSV: " + path);
+    }
+
+    std::string line;
+    std::size_t line_number = 0;
+    std::unordered_map<std::string, std::size_t> header_index;
+    Network network;
+    bool header_loaded = false;
+
+    while (std::getline(input, line)) {
+        ++line_number;
+        if (is_blank(line)) {
+            continue;
+        }
+        try {
+            std::vector<std::string> fields = parse_csv_record(line);
+            if (!header_loaded) {
+                if (!fields.empty() && fields[0].size() >= 3 &&
+                    fields[0].compare(0, 3, "\xEF\xBB\xBF") == 0) {
+                    fields[0].erase(0, 3);
+                }
+                for (std::string& header : fields) {
+                    header = trim(header);
+                }
+                header_index = make_header_index(fields);
+                header_loaded = true;
+                continue;
+            }
+
+            const std::size_t from = required_column(header_index, "from");
+            const std::size_t to = required_column(header_index, "to");
+            const std::size_t distance = required_column(header_index, "distance_km");
+            const std::size_t time = required_column(header_index, "travel_time_min");
+            const std::size_t cost = required_column(header_index, "cost_inr");
+            const std::size_t capacity = required_column(header_index, "capacity_kg");
+            const std::size_t active = required_column(header_index, "active");
+
+            Edge edge;
+            edge.from = field_at(fields, from, "from");
+            edge.to = field_at(fields, to, "to");
+            edge.distance_km = parse_positive_number(field_at(fields, distance, "distance_km"), "distance_km");
+            edge.travel_time_min = parse_positive_number(field_at(fields, time, "travel_time_min"), "travel_time_min");
+            edge.cost_inr = parse_positive_number(field_at(fields, cost, "cost_inr"), "cost_inr");
+            edge.capacity_kg = parse_positive_number(field_at(fields, capacity, "capacity_kg"), "capacity_kg");
+            edge.active = parse_active(field_at(fields, active, "active"));
+            network.add_edge(std::move(edge));
+        } catch (const std::exception& error) {
+            throw std::runtime_error(path + ":" + std::to_string(line_number) + ": " + error.what());
+        }
+    }
+
+    if (!header_loaded) {
+        throw std::runtime_error("network CSV is empty: " + path);
+    }
+    if (network.edges().empty()) {
+        throw std::runtime_error("network CSV contains no edges: " + path);
+    }
+    return network;
+}
+
+std::vector<Shipment> load_shipments_csv(const std::string& path) {
+    std::ifstream input(path);
+    if (!input) {
+        throw std::runtime_error("cannot open shipments CSV: " + path);
+    }
+
+    std::string line;
+    std::size_t line_number = 0;
+    std::unordered_map<std::string, std::size_t> header_index;
+    std::unordered_set<std::string> shipment_ids;
+    std::vector<Shipment> shipments;
+    bool header_loaded = false;
+
+    while (std::getline(input, line)) {
+        ++line_number;
+        if (is_blank(line)) {
+            continue;
+        }
+        try {
+            std::vector<std::string> fields = parse_csv_record(line);
+            if (!header_loaded) {
+                if (!fields.empty() && fields[0].size() >= 3 &&
+                    fields[0].compare(0, 3, "\xEF\xBB\xBF") == 0) {
+                    fields[0].erase(0, 3);
+                }
+                for (std::string& header : fields) {
+                    header = trim(header);
+                }
+                header_index = make_header_index(fields);
+                header_loaded = true;
+                continue;
+            }
+
+            const std::size_t id = required_column(header_index, "shipment_id");
+            const std::size_t origin = required_column(header_index, "origin");
+            const std::size_t destination = required_column(header_index, "destination");
+            const std::size_t load = required_column(header_index, "load_kg");
+            const std::size_t priority = required_column(header_index, "priority");
+
+            Shipment shipment;
+            shipment.id = field_at(fields, id, "shipment_id");
+            shipment.origin = field_at(fields, origin, "origin");
+            shipment.destination = field_at(fields, destination, "destination");
+            shipment.load_kg = parse_positive_number(field_at(fields, load, "load_kg"), "load_kg");
+            shipment.priority = parse_priority(field_at(fields, priority, "priority"));
+
+            if (shipment.id.empty() || shipment.origin.empty() || shipment.destination.empty()) {
+                throw std::invalid_argument("shipment_id, origin, and destination must not be empty");
+            }
+            if (!shipment_ids.insert(shipment.id).second) {
+                throw std::invalid_argument("duplicate shipment_id: " + shipment.id);
+            }
+            shipments.push_back(std::move(shipment));
+        } catch (const std::exception& error) {
+            throw std::runtime_error(path + ":" + std::to_string(line_number) + ": " + error.what());
+        }
+    }
+
+    if (!header_loaded) {
+        throw std::runtime_error("shipments CSV is empty: " + path);
+    }
+    if (shipments.empty()) {
+        throw std::runtime_error("shipments CSV contains no shipments: " + path);
+    }
+    return shipments;
+}
+
+}  // namespace nlorn

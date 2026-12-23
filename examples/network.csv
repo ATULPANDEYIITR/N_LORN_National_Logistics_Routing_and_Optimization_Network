@@ -1,0 +1,13 @@
+from,to,distance_km,travel_time_min,cost_inr,capacity_kg,active
+Delhi,Jaipur,280,300,4500,5000,true
+Jaipur,Ahmedabad,660,700,8500,4500,true
+Ahmedabad,Mumbai,530,540,7000,4000,true
+Delhi,Agra,230,210,3500,3000,true
+Agra,Bhopal,570,600,7200,3000,true
+Bhopal,Mumbai,770,800,10000,3000,true
+Jaipur,Bhopal,590,650,7600,3500,true
+Delhi,Bhopal,780,800,10500,2500,true
+Ahmedabad,Bhopal,550,600,7500,2000,true
+Mumbai,Pune,150,180,2200,2500,true
+Pune,Hyderabad,560,600,7300,2000,true
+Mumbai,Ahmedabad,540,550,7200,4000,false
